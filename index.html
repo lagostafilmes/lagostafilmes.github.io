@@ -1475,10 +1475,13 @@ const TV_SESSOES = [
 const TV_DORME = ["02:00", "08:00"];   // o canal sai do ar entre essas horas
 // no seu mac, a sessão da noite passa o arquivo local (fora do repo)
 const TV_SESSOES_TESTE = {essential: ".claude/teste-tv/essential-jaar.mp4"};
+// post programado: ar = "aaaa-mm-ddThh:mm" (hora de fortaleza). antes disso ele não existe pra ninguém
+const horaDoAr = p => p.ar ? Date.parse(/[+-]\d\d:\d\d$|Z$/.test(p.ar) ? p.ar : p.ar + "-03:00") : 0;
+const jaNoAr = p => Date.now() >= horaDoAr(p);
 // o episódio que passa na tv de manhã: o mais novo com vídeo
 function epDaTv(){
 const local = location.hostname === "localhost" || location.hostname === "127.0.0.1";
-return POSTS.filter(p => p.tipo === "episodio" && p.video && !p.rascunho && (local || !p.teste))
+return POSTS.filter(p => p.tipo === "episodio" && p.video && !p.rascunho && jaNoAr(p) && (local || !p.teste))
 .sort((a,b) => String(b.data).localeCompare(String(a.data)))[0] || null;
 }
 
@@ -1511,6 +1514,8 @@ return POSTS.filter(p => p.tipo === "episodio" && p.video && !p.rascunho && (loc
   - nos parágrafos, [palavras](https://…) vira link
   - rascunho: true esconde o post; ele só aparece com ?rascunho no endereço
   - teste: true só aparece no seu mac (localhost), nunca no site
+  - ar: "aaaa-mm-ddThh:mm" (hora de fortaleza) programa o post: antes disso ele some do feed, da tv e da newsletter
+      (no seu mac aparece com "entra sáb. 08:00"; quem estiver com a página aberta vê ele entrar na hora)
   ========================================================= */
 const POSTS = [
 {
@@ -1525,8 +1530,14 @@ audio: "https://firebasestorage.googleapis.com/v0/b/lagosta-fm.firebasestorage.a
 const verRascunhos = new URLSearchParams(location.search).has("rascunho") || location.hostname === "localhost";  // no seu mac, os rascunhos sempre aparecem
 const local = location.hostname === "localhost" || location.hostname === "127.0.0.1";
 const posts = POSTS
-.filter(p => (verRascunhos || !p.rascunho) && (local || !p.teste))
+.filter(p => (verRascunhos || (!p.rascunho && jaNoAr(p))) && (local || !p.teste))
 .sort((a,b) => String(b.data).localeCompare(String(a.data)));   // o mais novo em cima
+// quem está com a página aberta na hora marcada: recarrega sozinho (se a rádio não estiver tocando)
+const proximo = Math.min(...POSTS.map(horaDoAr).filter(t => t > Date.now()));
+if(proximo - Date.now() < 864e5) setTimeout(function recarrega(){
+if(document.querySelector(".radio.tocando")) return setTimeout(recarrega, 60e3);
+location.reload();
+}, proximo - Date.now() + 2000);
 const feed = document.getElementById("feed");
 const postEl = document.getElementById("post");
 const postCorpo = document.getElementById("postCorpo");
@@ -1563,6 +1574,7 @@ const dataComoNome = p.tipo === "episodio" && !p.titulo;
 if(dataComoNome) esq.append(linkProPost(p, dataBr(p.data), "nome-data"));
 else if(p.titulo && (p.tipo === "foto" || p.tipo === "episodio")) esq.append(el("b", null, p.titulo));
 if(p.rascunho) esq.append(el("span","rascunho","rascunho"));
+else if(!jaNoAr(p)) esq.append(el("span","rascunho","entra " + new Date(horaDoAr(p)).toLocaleString("pt-BR",{timeZone:"America/Fortaleza",weekday:"short",hour:"2-digit",minute:"2-digit"})));
 // a data é o link permanente do post
 linha.append(esq);
 if(!dataComoNome) linha.append(linkProPost(p, dataBr(p.data), "data"));
