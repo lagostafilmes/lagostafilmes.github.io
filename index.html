@@ -1534,7 +1534,9 @@ const recados = document.getElementById("comentarios");
 const NOMES = {foto:"foto", episodio:"lagosta fm", texto:"texto", nota:"nota", indica:"indica", links:"links", carta:"newsletter"};
 const cartas = posts.filter(p => p.tipo === "carta");
 const nomeCarta = c => c.titulo || "newsletter " + String(c.numero || "").padStart(3,"0");
-const assuntos = c => (c.texto || []).filter(t => t.startsWith("## ")).map(t => t.slice(3));
+// os assuntos de uma newsletter do formato antigo; as seções fixas (links, no ar…) não contam
+const SECOES_FIXAS = ["links", "no ar", "ouvi na rua", "chegou no acervo"];
+const assuntos = c => (c.texto || []).filter(t => t.startsWith("## ")).map(t => t.slice(3)).filter(t => !SECOES_FIXAS.includes(t.toLowerCase()));
 const cartaDoEp = ep => cartas.find(c => c.ep === ep.id);
 
 function el(tag, cls, txt){
@@ -1658,8 +1660,9 @@ leg.append(el("p","na-carta","na lagosta tv: todo dia às " + fm.hora + ", com i
 // episódio com newsletter: os assuntos dela, que são os assuntos do programa
 const carta = p.tipo === "episodio" && cartaDoEp(p);
 if(carta){
-const na = el("p","na-carta","na newsletter: ");
 const lista = assuntos(carta);
+// formato de links (desde 23/11/2026): sem assuntos, a newsletter traz os links do programa
+const na = el("p","na-carta", lista.length ? "na newsletter: " : "os links do programa: ");
 na.append(lista.length ? lista.join(" · ") + " " : "", linkProPost(carta, nomeCarta(carta) + " →"));
 leg.append(na);
 }
