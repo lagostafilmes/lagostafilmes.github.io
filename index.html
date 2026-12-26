@@ -76,15 +76,6 @@ a:hover{text-decoration:underline}
 .coluna p{margin:8px 0 0;color:var(--cinza)}
 .coluna-marca{display:block;transform:rotate(-8deg)}
 .coluna-nome{font:bold 20px/1.2 Georgia,"Times New Roman",serif;margin:0;color:var(--texto)}
-.coluna .assina{display:flex;flex-direction:column;gap:8px;margin:18px 0 4px;padding-top:16px;border-top:1px solid var(--regra)}
-/* o nome do bloco da newsletter: separado do "quem é" por uma linha, pra não parecer continuação dele */
-.assina-nome{font-weight:bold;color:var(--texto)}
-.coluna .msg-field{padding:8px 10px;font-size:12px;width:100%}
-.inscrever{
-  font:bold 13px/1 var(--fonte);color:var(--branco);background:var(--vermelho);
-  border:0;border-radius:4px;padding:11px 14px;cursor:pointer;
-}
-.inscrever:hover{filter:brightness(1.08)}
 /* cada post numa linha: texto à esquerda, miniatura à direita */
 #feed .item,#post .item{display:grid;grid-template-columns:minmax(0,1fr) 170px;column-gap:24px;padding:26px 0;border-bottom:1px solid var(--regra)}
 .item .legenda{padding:0;grid-column:1;grid-row:1}
@@ -346,8 +337,6 @@ audio{display:none}
 .bloco ul{margin:4px 0 0;padding:0;list-style:none}
 .bloco li{margin:3px 0}
 .obs{color:var(--cinza);font-size:10px}
-.assina{display:flex;flex-direction:column;gap:5px;margin-top:6px}
-.assina .botao{align-self:flex-start}
 
 /* ---------- lagosta tv: o palco da home, uma faixa escura com a tela grande ---------- */
 .tv-palco{padding:30px 0 28px;border-bottom:1px solid var(--regra)}
@@ -535,8 +524,6 @@ details.comentarios{border-top:0;padding:4px 0 6px}
   color:var(--cinza);
 }
 .rodape p{margin:0}
-.rodape .assina{flex-direction:row;margin:0}
-.rodape .assina .msg-field{width:170px;flex:none}
 .rodape span{white-space:nowrap}
 /* selinhos 88x31, como os botões dos sites de 2005 */
 .selos{display:flex;flex-wrap:wrap;gap:4px;padding:0 16px 12px}
@@ -623,17 +610,10 @@ a.selo:hover{text-decoration:none;outline:2px solid var(--texto);outline-offset:
     <!-- o feed: todos os posts, do mais novo pro mais velho (preenchido pelo script) -->
     <section id="feed" aria-label="posts"></section>
 
-    <!-- a coluna: quem é, e a inscrição na newsletter -->
+    <!-- a coluna: quem é -->
     <aside class="coluna">
       <h2 class="coluna-nome">lagosta filmes</h2>
       <p>produtora de filmes e outras coisas. fortaleza, ce.</p>
-      <form class="assina" id="assinaForm" method="post" target="_blank">
-        <label class="assina-nome" for="assinaEmail">newsletter aos sábados</label>
-        <input class="msg-field" id="assinaEmail" type="email" name="email" placeholder="seu e-mail" required>
-        <button class="inscrever" type="submit">se inscrever</button>
-      </form>
-      <p class="obs" id="assinaAviso" hidden>(ainda não ligado a um serviço de newsletter)</p>
-      <p><a href="#newsletter">newsletters anteriores</a></p>
       <p><a href="mailto:oi.lagostafilmes@gmail.com">oi.lagostafilmes@gmail.com</a></p>
     </aside>
 
@@ -1457,7 +1437,7 @@ firebase.auth().onAuthStateChanged((user)=>{
     de: de quem é a obra, quando não é da casa (aparece do lado do nome: "essential mix, nicolas jaar").
     montagem: de quem é a montagem das imagens, quando a obra é de outro e a imagem é da casa.
     noite: true põe a sessão no rodízio da noite: uma por semana, na ordem da lista
-    (a semana vira no sábado, junto com a newsletter). com uma só, é ela toda noite.
+    (a semana vira no sábado). com uma só, é ela toda noite.
   - domingo, 19:00, a sessão de curtas: os curtas da casa, um atrás do outro.
     lista: "curtas" = todos os trechos dessa fonte em TV_PROGRAMACAO, na ordem da lista.
     dias: os dias da semana em que a sessão passa (0 = domingo … 6 = sábado); sem dias, todo dia.
@@ -1800,21 +1780,6 @@ mostrar();
 })();
 
 
-
-/* =========================================================
-  RECEBER POR E-MAIL
-  Quando a conta no Buttondown existir, ponha o nome de usuário aqui.
-  ========================================================= */
-const NEWSLETTER_USUARIO = "lagostafilmes";
-(function(){
-const form = document.getElementById("assinaForm");
-if(NEWSLETTER_USUARIO){
-form.action = "https://buttondown.com/api/emails/embed-subscribe/" + encodeURIComponent(NEWSLETTER_USUARIO);
-}else{
-document.getElementById("assinaAviso").hidden = false;
-form.addEventListener("submit", e => e.preventDefault());
-}
-})();
 
 /* =========================================================
   LAGOSTA TV (24/7)
