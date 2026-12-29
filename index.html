@@ -1461,6 +1461,8 @@ return POSTS.filter(p => p.tipo === "episodio" && p.video && !p.rascunho && jaNo
   POSTS (o feed, do mais novo pro mais velho)
   Pra postar: acrescente um objeto no topo da lista.
   - id: curto, sem espaço (vira o endereço: lagostafilmes.com/#ep-2)
+  - episódio novo: depois de salvar aqui, rode "python3 ep/gerar.py" e suba a pasta ep/ junto. ele faz o link
+    pra compartilhar (lagostafilmes.com/ep/ID/), com título, descrição e imagem próprios no whatsapp e nas redes
   - tipo: "foto", "episodio", "texto", "nota" ou "indica"
       foto     → imagem com legenda
       episodio → rádio
