@@ -1012,6 +1012,8 @@ let camera = null;        // {tocar, pausar, tempo, ir, dur}
 let cenaVisivel = false;
 let cenaCrua = false;     // true: os cantos são desenhados aqui
 let ultimaSeguida = 0;
+let folga = 0;            // quantos segundos na frente do som a câmera mira, quando a internet é lenta
+let corrigindo = false;   // já pulou uma vez e ainda não está no ponto
 
 function montarCena(p){
 cenaCamera.innerHTML = ""; camera = null;
@@ -1036,7 +1038,8 @@ tocar(){ v.play().catch(()=>{}); },
 pausar(){ v.pause(); },
 tempo(){ return v.currentTime; },
 ir(t){ v.currentTime = t; },
-dur(){ return isFinite(v.duration) ? v.duration : 0; }
+dur(){ return isFinite(v.duration) ? v.duration : 0; },
+buscando(){ return v.seeking; }
 };
 }
 
@@ -1061,7 +1064,8 @@ tocar(){ if(this.pronto) this.p.playVideo(); },
 pausar(){ if(this.pronto) this.p.pauseVideo(); },
 tempo(){ return this.pronto ? this.p.getCurrentTime() : 0; },
 ir(t){ if(this.pronto) this.p.seekTo(t, true); },
-dur(){ return this.pronto ? this.p.getDuration() : 0; }
+dur(){ return this.pronto ? this.p.getDuration() : 0; },
+buscando(){ return this.pronto && this.p.getPlayerState() === 3; }   // 3 = carregando
 };
 carregarYoutubeApi().then(YT=>{
 if(!cenaCamera.contains(caixa)) return;   // já trocou de episódio
@@ -1079,9 +1083,19 @@ return cam;
 function cenaSeguir(forcar){
 if(!camera) return;
 if(!cenaVisivel || !som.tocando){ camera.pausar(); return; }
+// internet lenta: um pulo ainda carregando não leva outro por cima, senão a imagem nunca chega (vídeo longo)
+if(!forcar && camera.buscando()) return;
 const d = camera.dur();
 const alvo = d ? som.t % d : som.t;
-if(forcar || Math.abs(camera.tempo() - alvo) > 1.5) camera.ir(alvo);
+const atraso = alvo - camera.tempo();   // maior que zero: a imagem ficou pra trás
+if(!forcar && Math.abs(atraso) <= 1.5){ folga = 0; corrigindo = false; }
+else if(!forcar && corrigindo && atraso > 0 && atraso < 30){
+// já pulou e chegou tarde: mira um pouco na frente do som, pra dar tempo de carregar
+folga = Math.min(20, folga + atraso);
+camera.ir(d ? Math.min(alvo + folga, d - 1) : alvo + folga);
+}else if(!forcar && atraso < 0 && -atraso <= folga){
+camera.pausar(); return;   // chegou antes: espera o som parada nesse quadro
+}else{ folga = 0; corrigindo = !forcar; camera.ir(alvo); }
 camera.tocar();
 }
 // chamada a cada passo do som; confere a cada 2 s
@@ -1487,6 +1501,20 @@ return POSTS.filter(p => p.tipo === "episodio" && p.video && !p.rascunho && jaNo
       (no seu mac aparece com "entra sáb. 08:00"; quem estiver com a página aberta vê ele entrar na hora)
   ========================================================= */
 const POSTS = [
+// lagosta fm 001: rascunho. pra publicar, preencha os campos vazios e apague a linha "rascunho"
+{
+id: "lagosta-fm-001",
+tipo: "episodio",
+rascunho: true,
+data: "",       // "aaaa-mm-dd", o dia em que sai (é o nome do episódio no site)
+audio: "",      // o mp3 no Firebase Storage…
+mixcloud: "",   // …ou o show no Mixcloud, "/lagostafilmes/nome-do-show/" (só um dos dois; com os dois, vale o Mixcloud)
+duracao: 0,     // a duração do set, em segundos (1h30 = 5400)
+video: "",      // a deriva: endereço de um .mp4, ou o id de um vídeo não listado do YouTube
+cru: true,      // a deriva é câmera crua: o site escreve o nome e a faixa por cima. se o vídeo já tiver letreiro, apague
+faixas: [       // uma linha por faixa: "00:12:34  artista - faixa",
+]
+},
 {
 id: "lagosta-fm-piloto",
 tipo: "episodio",
@@ -1500,7 +1528,7 @@ const verRascunhos = new URLSearchParams(location.search).has("rascunho") || loc
 const local = location.hostname === "localhost" || location.hostname === "127.0.0.1";
 const posts = POSTS
 .filter(p => (verRascunhos || (!p.rascunho && jaNoAr(p))) && (local || !p.teste))
-.sort((a,b) => String(b.data).localeCompare(String(a.data)));   // o mais novo em cima
+.sort((a,b) => String(b.data || "9999").localeCompare(String(a.data || "9999")));   // o mais novo em cima (rascunho sem data, no topo)
 // quem está com a página aberta na hora marcada: recarrega sozinho (se a rádio não estiver tocando)
 const proximo = Math.min(...POSTS.map(horaDoAr).filter(t => t > Date.now()));
 if(proximo - Date.now() < 864e5) setTimeout(function recarrega(){
@@ -1534,7 +1562,7 @@ const esq = el("span");
 esq.append(el("span","tipo t-"+p.tipo, NOMES[p.tipo] || p.tipo));
 // episódio sem título (o normal): o nome é a data. com título (episódio temático), a data vai do lado
 const dataComoNome = p.tipo === "episodio" && !p.titulo;
-if(dataComoNome) esq.append(linkProPost(p, dataBr(p.data), "nome-data"));
+if(dataComoNome) esq.append(linkProPost(p, dataBr(p.data) || "sem data", "nome-data"));
 else if(p.titulo && (p.tipo === "foto" || p.tipo === "episodio")) esq.append(el("b", null, p.titulo));
 if(p.rascunho) esq.append(el("span","rascunho","rascunho"));
 else if(!jaNoAr(p)) esq.append(el("span","rascunho","entra " + new Date(horaDoAr(p)).toLocaleString("pt-BR",{timeZone:"America/Fortaleza",weekday:"short",hour:"2-digit",minute:"2-digit"})));
